@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>桃園唱票快嘴唸挑戰</title>
+<title>桃園唱票快嘴挑戰</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
@@ -84,7 +84,7 @@
 <canvas id="fx"></canvas>
 <div class="bar-top"></div>
 <div class="wrap">
-  <h1>桃園唱票<br>快嘴唸挑戰</h1>
+  <h1>桃園唱票<br>快嘴挑戰</h1>
   <p class="sub">對著手機一口氣唸完這一句，系統自動幫你計時。</p>
 
   <details class="demo" open>
@@ -120,6 +120,7 @@
       <div class="timer" id="runTimer">0.00<small>秒</small></div>
       <div class="meter" id="meterBox"><i id="meter"></i></div>
       <p class="hint" id="hint"></p>
+      <p class="hint" id="dbg" style="font-size:12px;opacity:.7"></p>
       <video id="selfview" class="hidden" muted playsinline autoplay></video>
       <button class="btn stop" id="stop">唸完了！</button>
     </div>
@@ -261,14 +262,15 @@
       if(actx.resume) actx.resume();
       var ub = actx.createBuffer(1,1,22050), us = actx.createBufferSource(); us.buffer = ub; us.connect(actx.destination); us.start(0);
     }catch(e){ actx = null; }
-    var cons = {audio:{echoCancellation:false, noiseSuppression:false, autoGainControl:true}, video: wantCam ? {facingMode:"user", width:{ideal:640}, height:{ideal:480}} : false};
+    var cons = {audio:true, video: wantCam ? {facingMode:"user", width:{ideal:640}, height:{ideal:480}} : false};
     navigator.mediaDevices.getUserMedia(cons).then(function(st){
       stream = st; lastWasVideo = wantCam;
       try{
         if(!actx){ var AC = window.AudioContext || window.webkitAudioContext; actx = new AC(); }
         if(actx.state === "suspended") actx.resume();
-        var src = actx.createMediaStreamSource(new MediaStream(st.getAudioTracks()));
+        var src = actx.createMediaStreamSource(st);
         analyser = actx.createAnalyser(); analyser.fftSize = 1024; src.connect(analyser);
+        try{ var mute = actx.createGain(); mute.gain.value = 0; analyser.connect(mute); mute.connect(actx.destination); }catch(e){}
         buf = new Float32Array(analyser.fftSize);
       }catch(e){ releaseMedia(); toast("無法讀取聲音，改用手動計時"); setMode("hand"); return; }
       if(wantCam){ var sv = $("selfview"); sv.srcObject = new MediaStream(st.getVideoTracks()); sv.classList.remove("hidden"); var p = sv.play(); if(p && p.catch) p.catch(function(){}); }
@@ -306,7 +308,7 @@
       var now = performance.now();
       if(micMode){
         var lv_ = level();
-        if(actx && actx.state === "suspended"){ try{ actx.resume(); }catch(e){} }
+        if(actx && actx.state !== "running"){ try{ actx.resume(); }catch(e){} }
         if(now - tGo > 2500 && !voiced && lv_ < 0.0005){ $("hint").innerHTML = "<b>收不到聲音</b>，請確認麥克風沒被其他程式占用，或改用「自己按停止」"; }
         $("meter").style.width = Math.min(100, lv_*900) + "%";
         // 以倒數後前 0.25 秒的環境音量當底噪（不會算到開口）
@@ -321,6 +323,7 @@
           if(!voiced && now - tGo > 12000){ cancelNoVoice(); return; }
           if(voiced && now - t0 > 20000){ finishMic(); return; }
         }
+        if(!voiced){ var dbg = $("dbg"); if(dbg) dbg.textContent = "音訊：" + (actx ? actx.state : "無") + "　音量：" + lv_.toFixed(3) + "　門檻：" + thr.toFixed(3); }
         var e = voiced ? (Math.min(now, lastVoice + 0) - t0)/1000 : 0;
         if(voiced && now - lastVoice < gap) e = (now - t0)/1000;
         $("runTimer").innerHTML = fmt(Math.max(0,e)) + "<small>秒</small>";
@@ -415,7 +418,7 @@
     } else { msg = best ? "你這一關的最佳紀錄：" + fmt(best) + " 秒" : "這次不計入紀錄。"; }
     $("rBest").textContent = msg;
     setPace(1);
-    window._share = "我挑戰「桃園唱票快嘴唸」" + L.name + "關：" + fmt(e) + " 秒，" + t[1] + "！" +
+    window._share = "我挑戰「桃園唱票快嘴挑戰」" + L.name + "關：" + fmt(e) + " 秒，" + t[1] + "！" +
       (L.official ? "原版 2.2 秒，你能更快嗎？" : "你能唸多快？");
     if(!t[2] && diff <= 0) confetti();
   }
