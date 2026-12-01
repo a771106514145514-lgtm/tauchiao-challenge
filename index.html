@@ -153,8 +153,8 @@
 
   var LEVELS = [
     {id:"warm", name:"熱身", note:"1～10 號", lines:["1號2號3號4號5號","6號7號8號9號10號"], bench:3.0, official:false, f:null},
-    {id:"main", name:"原版", note:"12號王妃…", lines:["12號王妃天崩開局穿越","整頓霸凌者佀廣洋"], bench:2.2, official:true, f:MAIN_F},
-    {id:"boss", name:"魔王", note:"連唸兩次", lines:["12號王妃天崩開局穿越","整頓霸凌者佀廣洋　一票","12號王妃天崩開局穿越","整頓霸凌者佀廣洋　一票"], bench:6.0, official:false, f:null}
+    {id:"main", name:"原版", note:"12號王妃…", lines:["12號王妃天崩開局穿越","整頓霸凌者ㄙˋ廣洋"], bench:2.2, official:true, f:MAIN_F},
+    {id:"boss", name:"魔王", note:"連唸兩次", lines:["12號王妃天崩開局穿越","整頓霸凌者ㄙˋ廣洋　一票","12號王妃天崩開局穿越","整頓霸凌者ㄙˋ廣洋　一票"], bench:6.0, official:false, f:null}
   ];
   var lv = 1, units = [], state = "idle", t0 = 0, raf = 0, cdTimer = 0, pacerOn = true;
 
@@ -174,7 +174,7 @@
     var L = LEVELS[lv], box = $("phrase"); box.innerHTML = ""; units = [];
     L.lines.forEach(function(t){
       var d = document.createElement("div"); d.className = "line";
-      Array.prototype.forEach.call(t, function(c){
+      (t.match(/ㄙˋ|[\s\S]/g) || []).forEach(function(c){
         var s = document.createElement("span"); s.className = "u"; s.textContent = c;
         if(c === "　" || c === " "){ s.classList.add("sp"); } else { units.push(s); }
         d.appendChild(s);
