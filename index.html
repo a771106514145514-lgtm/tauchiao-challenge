@@ -254,12 +254,19 @@
     if(mode !== "mic"){ startCountdown(); return; }
     if(!micOK){ toast("這個瀏覽器不支援錄音，改用手動計時"); setMode("hand"); return; }
     var wantCam = $("cam").checked;
+    try{
+      var AC0 = window.AudioContext || window.webkitAudioContext;
+      if(actx){ try{ actx.close(); }catch(e){} }
+      actx = new AC0();
+      if(actx.resume) actx.resume();
+      var ub = actx.createBuffer(1,1,22050), us = actx.createBufferSource(); us.buffer = ub; us.connect(actx.destination); us.start(0);
+    }catch(e){ actx = null; }
     var cons = {audio:{echoCancellation:false, noiseSuppression:false, autoGainControl:true}, video: wantCam ? {facingMode:"user", width:{ideal:640}, height:{ideal:480}} : false};
     navigator.mediaDevices.getUserMedia(cons).then(function(st){
       stream = st; lastWasVideo = wantCam;
       try{
-        var AC = window.AudioContext || window.webkitAudioContext;
-        actx = new AC(); if(actx.state === "suspended") actx.resume();
+        if(!actx){ var AC = window.AudioContext || window.webkitAudioContext; actx = new AC(); }
+        if(actx.state === "suspended") actx.resume();
         var src = actx.createMediaStreamSource(new MediaStream(st.getAudioTracks()));
         analyser = actx.createAnalyser(); analyser.fftSize = 1024; src.connect(analyser);
         buf = new Float32Array(analyser.fftSize);
@@ -274,7 +281,7 @@
       startCountdown();
     }, function(err){
       var denied = err && (err.name === "NotAllowedError" || err.name === "SecurityError");
-      toast(denied ? "沒有允許麥克風，已改用手動計時" : "找不到麥克風，已改用手動計時");
+      toast((denied ? "沒有允許麥克風" : "無法開啟麥克風") + "（" + (err && err.name || "未知") + "），已改用手動計時");
       setMode("hand");
     });
   }
@@ -293,15 +300,17 @@
     $("stop").className = micMode ? "btn ghost" : "btn stop";
     $("stop").textContent = micMode ? "我唸完了（手動停止）" : "唸完了！";
     $("runTimer").innerHTML = "0.00<small>秒</small>";
-    var tGo = performance.now(), gap = L.bench > 4 ? 1000 : 700, thr = 0.03, calN = 0, calSum = 0;
+    var tGo = performance.now(), gap = L.bench > 4 ? 1000 : 700, thr = 0.015, calN = 0, calSum = 0;
     if(!micMode) t0 = performance.now();
     (function loop(){
       var now = performance.now();
       if(micMode){
         var lv_ = level();
-        $("meter").style.width = Math.min(100, lv_*500) + "%";
+        if(actx && actx.state === "suspended"){ try{ actx.resume(); }catch(e){} }
+        if(now - tGo > 2500 && !voiced && lv_ < 0.0005){ $("hint").innerHTML = "<b>收不到聲音</b>，請確認麥克風沒被其他程式占用，或改用「自己按停止」"; }
+        $("meter").style.width = Math.min(100, lv_*900) + "%";
         // 以倒數後前 0.25 秒的環境音量當底噪（不會算到開口）
-        if(now - tGo < 250){ calSum += lv_; calN++; thr = Math.max(0.03, (calSum/calN)*3); }
+        if(now - tGo < 250){ calSum += lv_; calN++; thr = Math.max(0.015, (calSum/calN)*3); }
         else {
           if(lv_ > thr){
             lastVoice = now;
