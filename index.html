@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>桃園唱票快嘴唸挑戰</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy:#14213D; --navy2:#1D2D52; --yellow:#FFD60A; --red:#E63946; --white:#fff; --mute:#AEB8CF;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0; height:100%}
+  body{
+    font-family:"Noto Sans TC",system-ui,-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;
+    background:var(--navy); color:var(--white); line-height:1.5; overflow-x:hidden;
+    -webkit-text-size-adjust:100%; user-select:none; -webkit-user-select:none;
+  }
+  .bar-top,.bar-bottom{height:12px; background:var(--red)}
+  .wrap{max-width:520px; margin:0 auto; padding:18px 18px calc(36px + env(safe-area-inset-bottom)); min-height:calc(100vh - 24px)}
+  .hidden{display:none !important}
+  h1{margin:6px 0 2px; font-size:34px; font-weight:900; line-height:1.15; color:var(--yellow)}
+  .sub{margin:0 0 16px; color:var(--mute); font-size:15px}
+
+  .tabs{display:flex; gap:8px; margin:0 0 14px}
+  .tab{flex:1; font:inherit; font-weight:900; font-size:15px; padding:10px 4px; border-radius:14px; border:3px solid var(--white); background:transparent; color:var(--white); cursor:pointer}
+  .tab[aria-pressed="true"]{background:var(--yellow); color:var(--navy); border-color:var(--yellow)}
+  .tab small{display:block; font-weight:500; font-size:11px; opacity:.85}
+
+  .stage{background:var(--navy2); border:3px solid var(--white); border-radius:22px; padding:20px 14px 18px; text-align:center}
+  .goal{font-size:14px; color:var(--mute); font-weight:700; margin:0 0 8px}
+  .goal b{color:var(--yellow)}
+  .phrase{margin:6px 0 4px}
+  .line{font-size:clamp(25px,7.4vw,38px); font-weight:900; letter-spacing:.02em; line-height:1.5; white-space:nowrap}
+  .u{display:inline-block; color:transparent; background:linear-gradient(90deg,var(--yellow) var(--p,0%), #fff var(--p,0%)); -webkit-background-clip:text; background-clip:text}
+  .u.sp{width:.35em}
+  .timer{font-size:84px; font-weight:900; font-variant-numeric:tabular-nums; line-height:1.1; margin:12px 0 0; color:var(--yellow)}
+  .timer small{font-size:26px; color:var(--mute); margin-left:6px}
+  .count{font-size:150px; font-weight:900; line-height:1; margin:6px 0 0; color:#fff; animation:pop .5s ease-out}
+  @keyframes pop{from{transform:scale(1.6); opacity:0} to{transform:none; opacity:1}}
+  .toggle{display:flex; justify-content:center; align-items:center; gap:8px; margin:14px 0 0; font-size:14px; color:var(--mute); font-weight:700}
+  .toggle input{width:20px; height:20px; accent-color:var(--yellow)}
+
+  .btn{display:block; width:100%; font:inherit; font-weight:900; font-size:22px; padding:16px; border-radius:18px; border:3px solid var(--white); background:var(--red); color:#fff; cursor:pointer; margin-top:16px; box-shadow:0 5px 0 #000}
+  .btn:active{transform:translateY(3px); box-shadow:0 2px 0 #000}
+  .btn:focus-visible{outline:4px solid var(--yellow); outline-offset:3px}
+  .btn.stop{background:var(--yellow); color:var(--navy); font-size:30px; padding:34px 16px}
+  .btn.ghost{background:transparent; font-size:17px; padding:12px; box-shadow:none; margin-top:10px}
+
+  .rtime{font-size:76px; font-weight:900; color:var(--yellow); line-height:1.1; font-variant-numeric:tabular-nums}
+  .rtitle{font-size:30px; font-weight:900; margin:4px 0 6px}
+  .rcmp{font-size:17px; font-weight:700; margin:0 0 6px}
+  .rbest{font-size:14px; color:var(--mute); margin:0}
+  .flag{color:var(--yellow); font-weight:900}
+  .howto{margin:16px 2px 0; padding:0; color:var(--mute); font-size:14px; list-style:none}
+  .howto li{margin:4px 0}
+
+  .modes{display:flex; gap:8px; margin:14px 0 0}
+  .mode{flex:1; font:inherit; font-weight:900; font-size:14px; padding:9px 4px; border-radius:12px; border:3px solid var(--white); background:transparent; color:var(--white); cursor:pointer}
+  .mode[aria-pressed="true"]{background:var(--white); color:var(--navy)}
+  .mode:disabled{opacity:.4}
+  .meter{height:14px; border-radius:99px; background:#0c1630; border:2px solid var(--white); overflow:hidden; margin:14px 0 0}
+  .meter i{display:block; height:100%; width:0; background:var(--yellow); transition:width .06s linear}
+  .hint{margin:8px 0 0; font-size:14px; font-weight:700; color:var(--mute); min-height:21px}
+  .hint b{color:var(--yellow)}
+  #selfview{width:46%; max-width:200px; aspect-ratio:3/4; object-fit:cover; border-radius:14px; border:3px solid var(--white); margin:12px auto 0; display:block; transform:scaleX(-1); background:#000}
+  .player{width:100%; margin-top:14px; border-radius:14px; border:3px solid var(--white); background:#000; max-height:46vh}
+  audio.player{height:48px; border:0; background:transparent}
+  .stop.small{font-size:18px; padding:14px 16px}
+  .demo{margin:0 0 14px; background:var(--navy2); border:3px solid var(--white); border-radius:18px; padding:10px 12px}
+  .demo summary{font-weight:900; font-size:16px; cursor:pointer; color:var(--yellow)}
+  .demovid{display:block; width:100%; max-height:62vh; margin-top:10px; border-radius:12px; background:#000}
+  .foot{margin:22px 0 0; font-size:12px; color:var(--mute); text-align:center}
+  .toast{position:fixed; left:50%; bottom:calc(24px + env(safe-area-inset-bottom)); transform:translateX(-50%); background:#000; color:#fff; padding:10px 18px; border-radius:99px; font-size:14px; font-weight:700; opacity:0; pointer-events:none; transition:opacity .2s; z-index:20}
+  .toast.show{opacity:1}
+  canvas#fx{position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:10}
+  textarea.fallback{width:100%; height:100px; font:inherit; font-size:14px; border-radius:12px; border:3px solid #fff; padding:10px; margin-top:10px; color:#14213D}
+  @media (prefers-reduced-motion:reduce){*{animation:none !important; transition:none !important}}
+</style>
+</head>
+<body>
+<canvas id="fx"></canvas>
+<div class="bar-top"></div>
+<div class="wrap">
+  <h1>桃園唱票<br>快嘴唸挑戰</h1>
+  <p class="sub">對著手機一口氣唸完這一句，系統自動幫你計時。</p>
+
+  <details class="demo" open>
+    <summary>▶ 先看原版示範（2.2 秒）</summary>
+    <video src="demo.mp4" controls playsinline preload="metadata" class="demovid"></video>
+  </details>
+
+  <div class="tabs" id="tabs"></div>
+
+  <section class="stage">
+    <p class="goal" id="goal"></p>
+    <div class="phrase" id="phrase"></div>
+
+    <div id="vIdle">
+      <div class="timer" id="idleTimer">0.00<small>秒</small></div>
+      <div class="modes" role="group" aria-label="計時方式">
+        <button class="mode" type="button" id="modeMic" aria-pressed="true">🎤 麥克風自動計時</button>
+        <button class="mode" type="button" id="modeHand" aria-pressed="false">✋ 自己按停止</button>
+      </div>
+      <label class="toggle" id="camRow"><input type="checkbox" id="cam"> 同時用前鏡頭錄影（可下載分享）</label>
+      <label class="toggle"><input type="checkbox" id="pacer" checked> 顯示「原版進度」（卡拉 OK 字幕跟著跑）</label>
+      <button class="btn" id="start">開始挑戰</button>
+      <ul class="howto">
+        <li>1. 按「開始挑戰」，同意使用麥克風。</li>
+        <li>2. 倒數 3、2、1 後，大聲唸出整句。</li>
+        <li>3. 你一開口就開始計時，唸完停頓就自動停表。</li>
+      </ul>
+    </div>
+
+    <div id="vCount" class="hidden"><div class="count" id="countNum">3</div><p class="goal" style="margin-top:18px">準備好，不要搶跑喔</p></div>
+
+    <div id="vRun" class="hidden">
+      <div class="timer" id="runTimer">0.00<small>秒</small></div>
+      <div class="meter" id="meterBox"><i id="meter"></i></div>
+      <p class="hint" id="hint"></p>
+      <video id="selfview" class="hidden" muted playsinline autoplay></video>
+      <button class="btn stop" id="stop">唸完了！</button>
+    </div>
+
+    <div id="vResult" class="hidden">
+      <div class="rtime" id="rTime">0.00</div>
+      <div class="rtitle" id="rTitle"></div>
+      <p class="rcmp" id="rCmp"></p>
+      <p class="rbest" id="rBest"></p>
+      <div id="playBox" class="hidden"></div>
+      <button class="btn ghost hidden" id="saveRec">儲存／分享這段錄音（錄影）</button>
+      <textarea id="fallback" class="fallback hidden" readonly></textarea>
+      <button class="btn" id="again">再挑戰一次</button>
+      <button class="btn ghost" id="share">複製成績，丟給朋友</button>
+    </div>
+  </section>
+
+  <p class="foot">錄音只存在你自己的手機，不會上傳。<br>原影片出處｜Threads @c.lyj_<br>純屬娛樂，與任何候選人或選務單位無關。</p>
+</div>
+<div class="bar-bottom"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  var $ = function(id){return document.getElementById(id)};
+
+  // 原版每個字的進度（占整句 2.2 秒的比例）
+  var BD = [0.05,0.18,0.29,0.38,0.52,0.64,0.76,0.88,0.98,1.08,1.22,1.32,1.45,1.57,1.67,1.8,1.9,2.04,2.14,2.25];
+  var MAIN_F = BD.map(function(v){ return (v-0.05)/2.2; });
+
+  var LEVELS = [
+    {id:"warm", name:"熱身", note:"1～10 號", lines:["1號2號3號4號5號","6號7號8號9號10號"], bench:3.0, official:false, f:null},
+    {id:"main", name:"原版", note:"12號王妃…", lines:["12號王妃天崩開局穿越","整頓霸凌者佀廣洋"], bench:2.2, official:true, f:MAIN_F},
+    {id:"boss", name:"魔王", note:"連唸兩次", lines:["12號王妃天崩開局穿越","整頓霸凌者佀廣洋　一票","12號王妃天崩開局穿越","整頓霸凌者佀廣洋　一票"], bench:6.0, official:false, f:null}
+  ];
+  var lv = 1, units = [], state = "idle", t0 = 0, raf = 0, cdTimer = 0, pacerOn = true;
+
+  function even(n){ var a=[]; for(var i=0;i<=n;i++) a.push(i/n); return a; }
+
+  function buildTabs(){
+    var box = $("tabs"); box.innerHTML = "";
+    LEVELS.forEach(function(L,i){
+      var b = document.createElement("button");
+      b.className = "tab"; b.type = "button"; b.setAttribute("aria-pressed", i===lv ? "true" : "false");
+      b.innerHTML = L.name + "<small>" + L.note + "</small>";
+      b.addEventListener("click", function(){ if(state==="idle"||state==="result"){ lv = i; showIdle(); buildTabs(); }});
+      box.appendChild(b);
+    });
+  }
+  function buildPhrase(){
+    var L = LEVELS[lv], box = $("phrase"); box.innerHTML = ""; units = [];
+    L.lines.forEach(function(t){
+      var d = document.createElement("div"); d.className = "line";
+      Array.prototype.forEach.call(t, function(c){
+        var s = document.createElement("span"); s.className = "u"; s.textContent = c;
+        if(c === "　" || c === " "){ s.classList.add("sp"); } else { units.push(s); }
+        d.appendChild(s);
+      });
+      box.appendChild(d);
+    });
+    var f = L.f || even(units.length);
+    units.f = f;
+    setPace(0);
+  }
+  function setPace(p){ // p: 0~1 原版進度
+    var f = units.f;
+    for(var i=0;i<units.length;i++){
+      var v = pacerOn ? Math.max(0, Math.min(1, (p - f[i])/(f[i+1]-f[i]))) : 0;
+      units[i].style.setProperty("--p", (v*100).toFixed(0)+"%");
+    }
+  }
+  function fmt(x){ return x.toFixed(2); }
+  function show(id){
+    ["vIdle","vCount","vRun","vResult"].forEach(function(s){ $(s).classList.toggle("hidden", s!==id); });
+  }
+  function bestKey(){ return "tp-best-" + LEVELS[lv].id; }
+  function getBest(){ try{ var v = localStorage.getItem(bestKey()); return v ? parseFloat(v) : null; }catch(e){ return null; } }
+  function setBest(v){ try{ localStorage.setItem(bestKey(), String(v)); }catch(e){} }
+
+  function showIdle(){
+    state = "idle"; cancelAnimationFrame(raf); clearTimeout(cdTimer);
+    var L = LEVELS[lv];
+    $("goal").innerHTML = L.official ? "原版成績 <b>2.2 秒</b>，你能更快嗎？" : "目標時間 <b>" + L.bench.toFixed(1) + " 秒</b>";
+    buildPhrase(); show("vIdle");
+    $("idleTimer").innerHTML = "0.00<small>秒</small>";
+    $("fallback").classList.add("hidden");
+    $("playBox").classList.add("hidden"); $("saveRec").classList.add("hidden");
+    window.scrollTo(0,0);
+  }
+
+  function startCountdown(){
+    if(state !== "idle" && state !== "result") return;
+    pacerOn = $("pacer").checked;
+    state = "count"; show("vCount");
+    var n = 3; $("countNum").textContent = n;
+    (function tick(){
+      cdTimer = setTimeout(function(){
+        n--;
+        if(n > 0){ var el = $("countNum"); el.textContent = n; el.style.animation="none"; void el.offsetWidth; el.style.animation=""; tick(); }
+        else { run(); }
+      }, 800);
+    })();
+  }
+  var mode = "mic", stream = null, rec = null, chunks = [], recMime = "", lastBlob = null, lastWasVideo = false;
+  var actx = null, analyser = null, buf = null, noise = 0.01, voiced = false, onset = 0, lastVoice = 0, endTimer = 0, speechSince = 0;
+  var micOK = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+
+  function pickMime(video){
+    var c = video ? ["video/mp4;codecs=avc1,mp4a.40.2","video/mp4","video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"]
+                  : ["audio/mp4","audio/webm;codecs=opus","audio/webm","audio/ogg;codecs=opus"];
+    for(var i=0;i<c.length;i++){ try{ if(MediaRecorder.isTypeSupported(c[i])) return c[i]; }catch(e){} }
+    return "";
+  }
+  function releaseMedia(){
+    try{ if(rec && rec.state !== "inactive") rec.stop(); }catch(e){}
+    if(stream){ stream.getTracks().forEach(function(t){ try{ t.stop(); }catch(e){} }); stream = null; }
+    if(actx){ try{ actx.close(); }catch(e){} actx = null; }
+    analyser = null; rec = null;
+    var sv = $("selfview"); sv.srcObject = null; sv.classList.add("hidden");
+  }
+  function setMode(m){
+    mode = m;
+    $("modeMic").setAttribute("aria-pressed", m === "mic" ? "true" : "false");
+    $("modeHand").setAttribute("aria-pressed", m === "hand" ? "true" : "false");
+    $("camRow").classList.toggle("hidden", m !== "mic");
+  }
+
+  // 開始：必須在點擊當下就要求麥克風
+  function begin(){
+    if(state !== "idle" && state !== "result") return;
+    pacerOn = $("pacer").checked;
+    if(mode !== "mic"){ startCountdown(); return; }
+    if(!micOK){ toast("這個瀏覽器不支援錄音，改用手動計時"); setMode("hand"); return; }
+    var wantCam = $("cam").checked;
+    var cons = {audio:{echoCancellation:false, noiseSuppression:false, autoGainControl:true}, video: wantCam ? {facingMode:"user", width:{ideal:640}, height:{ideal:480}} : false};
+    navigator.mediaDevices.getUserMedia(cons).then(function(st){
+      stream = st; lastWasVideo = wantCam;
+      try{
+        var AC = window.AudioContext || window.webkitAudioContext;
+        actx = new AC(); if(actx.state === "suspended") actx.resume();
+        var src = actx.createMediaStreamSource(new MediaStream(st.getAudioTracks()));
+        analyser = actx.createAnalyser(); analyser.fftSize = 1024; src.connect(analyser);
+        buf = new Float32Array(analyser.fftSize);
+      }catch(e){ releaseMedia(); toast("無法讀取聲音，改用手動計時"); setMode("hand"); return; }
+      if(wantCam){ var sv = $("selfview"); sv.srcObject = new MediaStream(st.getVideoTracks()); sv.classList.remove("hidden"); var p = sv.play(); if(p && p.catch) p.catch(function(){}); }
+      chunks = []; recMime = pickMime(wantCam); rec = null;
+      try{
+        rec = recMime ? new MediaRecorder(st, {mimeType: recMime}) : new MediaRecorder(st);
+        rec.ondataavailable = function(ev){ if(ev.data && ev.data.size) chunks.push(ev.data); };
+        rec.start(250);
+      }catch(e){ rec = null; }
+      startCountdown();
+    }, function(err){
+      var denied = err && (err.name === "NotAllowedError" || err.name === "SecurityError");
+      toast(denied ? "沒有允許麥克風，已改用手動計時" : "找不到麥克風，已改用手動計時");
+      setMode("hand");
+    });
+  }
+
+  function level(){
+    analyser.getFloatTimeDomainData(buf);
+    var s = 0; for(var i=0;i<buf.length;i++) s += buf[i]*buf[i];
+    return Math.sqrt(s/buf.length);
+  }
+
+  function run(){
+    state = "run"; show("vRun"); voiced = false; onset = 0; lastVoice = 0; speechSince = 0; clearTimeout(endTimer);
+    var L = LEVELS[lv], micMode = (mode === "mic" && analyser);
+    $("meterBox").classList.toggle("hidden", !micMode);
+    $("hint").innerHTML = micMode ? "<b>請開始唸！</b>你一開口就計時" : "";
+    $("stop").className = micMode ? "btn ghost" : "btn stop";
+    $("stop").textContent = micMode ? "我唸完了（手動停止）" : "唸完了！";
+    $("runTimer").innerHTML = "0.00<small>秒</small>";
+    var tGo = performance.now(), gap = L.bench > 4 ? 1000 : 700, thr = 0.03, calN = 0, calSum = 0;
+    if(!micMode) t0 = performance.now();
+    (function loop(){
+      var now = performance.now();
+      if(micMode){
+        var lv_ = level();
+        $("meter").style.width = Math.min(100, lv_*500) + "%";
+        // 以倒數後前 0.25 秒的環境音量當底噪（不會算到開口）
+        if(now - tGo < 250){ calSum += lv_; calN++; thr = Math.max(0.03, (calSum/calN)*3); }
+        else {
+          if(lv_ > thr){
+            lastVoice = now;
+            if(!speechSince) speechSince = now;
+            if(!voiced && now - speechSince > 70){ voiced = true; onset = speechSince; t0 = onset; $("hint").innerHTML = "計時中…唸完請停頓一下"; }
+          } else if(!voiced){ speechSince = 0; }
+          if(voiced && now - lastVoice > gap){ finishMic(); return; }
+          if(!voiced && now - tGo > 12000){ cancelNoVoice(); return; }
+          if(voiced && now - t0 > 20000){ finishMic(); return; }
+        }
+        var e = voiced ? (Math.min(now, lastVoice + 0) - t0)/1000 : 0;
+        if(voiced && now - lastVoice < gap) e = (now - t0)/1000;
+        $("runTimer").innerHTML = fmt(Math.max(0,e)) + "<small>秒</small>";
+        setPace(voiced ? e / L.bench : 0);
+      } else {
+        var e2 = (now-t0)/1000;
+        $("runTimer").innerHTML = fmt(e2) + "<small>秒</small>";
+        setPace(e2 / L.bench);
+      }
+      raf = requestAnimationFrame(loop);
+    })();
+  }
+  function cancelNoVoice(){
+    cancelAnimationFrame(raf); releaseMedia(); chunks = [];
+    toast("沒聽到聲音，請靠近麥克風再試一次"); showIdle();
+  }
+  function finishMic(){
+    cancelAnimationFrame(raf);
+    var e = (lastVoice - onset)/1000;
+    state = "result";
+    // 多錄 0.4 秒再收尾，避免尾巴被切掉
+    setTimeout(function(){ finalizeRec(); }, 400);
+    result(e);
+  }
+  function finalizeRec(){
+    var mt = recMime, wasV = lastWasVideo;
+    function done(){
+      var parts = chunks.slice(); chunks = [];
+      if(state !== "result"){ releaseMedia(); return; }
+      if(!parts.length){ releaseMedia(); return; }
+      lastBlob = new Blob(parts, {type: (mt || (wasV ? "video/webm" : "audio/webm")).split(";")[0]});
+      releaseMedia(); showPlayer(wasV);
+    }
+    try{
+      if(rec && rec.state !== "inactive"){ rec.onstop = done; rec.stop(); } else done();
+    }catch(e){ done(); }
+  }
+  function showPlayer(isVideo){
+    var box = $("playBox"); box.innerHTML = ""; box.classList.remove("hidden");
+    var el = document.createElement(isVideo ? "video" : "audio");
+    el.className = "player"; el.controls = true; el.setAttribute("playsinline", "");
+    if(window._url){ try{ URL.revokeObjectURL(window._url); }catch(e){} }
+    window._url = URL.createObjectURL(lastBlob); el.src = window._url;
+    box.appendChild(el);
+    $("saveRec").classList.remove("hidden");
+    $("saveRec").textContent = isVideo ? "儲存／分享這段錄影" : "儲存／分享這段錄音";
+  }
+  function saveRec(){
+    if(!lastBlob) return;
+    var ext = /mp4/.test(lastBlob.type) ? (lastWasVideo ? "mp4" : "m4a") : /ogg/.test(lastBlob.type) ? "ogg" : "webm";
+    var file; try{ file = new File([lastBlob], "唱票挑戰." + ext, {type: lastBlob.type}); }catch(e){ file = null; }
+    function dl(){ var a = document.createElement("a"); a.href = window._url; a.download = "唱票挑戰." + ext; document.body.appendChild(a); a.click(); a.remove(); toast("已下載"); }
+    try{
+      if(file && navigator.canShare && navigator.canShare({files:[file]})){ navigator.share({files:[file], text: window._share || ""}).catch(function(){}); }
+      else dl();
+    }catch(e){ dl(); }
+  }
+  function stop(){
+    if(state !== "run") return;
+    if(mode === "mic" && analyser){
+      if(!voiced){ return; }
+      lastVoice = Math.max(lastVoice, performance.now() - 150); finishMic(); return;
+    }
+    var e = (performance.now()-t0)/1000;
+    cancelAnimationFrame(raf); state = "result";
+    result(e);
+  }
+
+  function titleFor(e, b){
+    var r = e / b;
+    if(r < 0.45) return ["💨","太快了吧？有唸完整句嗎？",true];
+    if(r <= 1.0) return ["👑","唱票之神",false];
+    if(r <= 1.3) return ["🔥","快嘴達人",false];
+    if(r <= 2.0) return ["🎤","唱票老手",false];
+    if(r <= 3.0) return ["📝","見習唱票員",false];
+    return ["🐢","票數可能會算錯",false];
+  }
+  function result(e){
+    var L = LEVELS[lv], t = titleFor(e, L.bench);
+    show("vResult");
+    $("rTime").textContent = fmt(e) + " 秒";
+    $("rTitle").textContent = t[0] + " " + t[1];
+    var diff = e - L.bench, cmp;
+    if(t[2]) cmp = "這個速度不太合理，請確認有一口氣唸完整句。";
+    else if(L.official) cmp = diff <= 0 ? "比原版快了 " + fmt(-diff) + " 秒！" : "比原版慢了 " + fmt(diff) + " 秒。";
+    else cmp = diff <= 0 ? "達成目標，快了 " + fmt(-diff) + " 秒！" : "離目標還差 " + fmt(diff) + " 秒。";
+    $("rCmp").innerHTML = t[2] ? '<span class="flag">' + cmp + '</span>' : cmp;
+    var best = getBest(), msg = "";
+    if(!t[2]){
+      if(best === null || e < best){ setBest(e); msg = best === null ? "這是你這一關的第一個成績。" : "🎉 新紀錄！上次是 " + fmt(best) + " 秒。"; }
+      else msg = "你這一關的最佳紀錄：" + fmt(best) + " 秒";
+    } else { msg = best ? "你這一關的最佳紀錄：" + fmt(best) + " 秒" : "這次不計入紀錄。"; }
+    $("rBest").textContent = msg;
+    setPace(1);
+    window._share = "我挑戰「桃園唱票快嘴唸」" + L.name + "關：" + fmt(e) + " 秒，" + t[1] + "！" +
+      (L.official ? "原版 2.2 秒，你能更快嗎？" : "你能唸多快？");
+    if(!t[2] && diff <= 0) confetti();
+  }
+
+  function confetti(){
+    if(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    var c = $("fx"), ctx = c.getContext("2d"), dpr = window.devicePixelRatio || 1;
+    c.width = innerWidth*dpr; c.height = innerHeight*dpr; ctx.scale(dpr,dpr);
+    var cols = ["#FFD60A","#E63946","#FFFFFF","#4CC9F0"], ps = [];
+    for(var i=0;i<100;i++) ps.push({x:innerWidth/2+(Math.random()-.5)*60, y:innerHeight*0.4, vx:(Math.random()-.5)*12, vy:-Math.random()*12-3, s:5+Math.random()*7, r:Math.random()*6, vr:(Math.random()-.5)*.4, c:cols[i%cols.length]});
+    var f = 0;
+    (function tick(){
+      ctx.clearRect(0,0,innerWidth,innerHeight);
+      ps.forEach(function(p){ p.vy += .35; p.x += p.vx; p.y += p.vy; p.r += p.vr; ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.r); ctx.fillStyle = p.c; ctx.fillRect(-p.s/2,-p.s/3,p.s,p.s*.66); ctx.restore(); });
+      if(++f < 110) requestAnimationFrame(tick); else ctx.clearRect(0,0,innerWidth,innerHeight);
+    })();
+  }
+  function toast(m){ var el = $("toast"); el.textContent = m; el.classList.add("show"); setTimeout(function(){ el.classList.remove("show"); }, 1800); }
+
+  $("start").addEventListener("click", begin);
+  $("again").addEventListener("click", function(){ var b = $("playBox"); b.classList.add("hidden"); b.innerHTML = ""; $("saveRec").classList.add("hidden"); releaseMedia(); showIdle(); begin(); });
+  $("stop").addEventListener("pointerdown", function(ev){ ev.preventDefault(); stop(); });
+  $("stop").addEventListener("keydown", function(ev){ if(ev.key === "Enter"){ ev.preventDefault(); stop(); } });
+  document.addEventListener("keydown", function(ev){
+    if(ev.code === "Space" || ev.key === " "){
+      if(state === "run"){ ev.preventDefault(); stop(); }
+      else if(state === "idle" && document.activeElement && document.activeElement.tagName !== "INPUT"){ ev.preventDefault(); begin(); }
+    }
+  });
+  $("pacer").addEventListener("change", function(){ pacerOn = $("pacer").checked; setPace(0); });
+  $("share").addEventListener("click", function(){
+    var text = window._share || "", fb = $("fallback");
+    function manual(){ fb.value = text; fb.classList.remove("hidden"); fb.focus(); fb.select(); toast("請長按文字，手動複製"); }
+    try{
+      if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(text).then(function(){ toast("已複製，貼給朋友吧！"); }, manual); }
+      else manual();
+    }catch(e){ manual(); }
+  });
+
+  $("modeMic").addEventListener("click", function(){ if(!micOK){ toast("需要用 https 網址才能錄音"); return; } setMode("mic"); });
+  $("modeHand").addEventListener("click", function(){ setMode("hand"); });
+  $("saveRec").addEventListener("click", saveRec);
+  if(!micOK){ $("modeMic").disabled = true; setMode("hand"); }
+  buildTabs(); showIdle();
+})();
+</script>
+</body>
+</html>
