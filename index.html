@@ -105,6 +105,7 @@
         <button class="mode" type="button" id="modeHand" aria-pressed="false">✋ 自己按停止</button>
       </div>
       <label class="toggle" id="camRow"><input type="checkbox" id="cam"> 同時用前鏡頭錄影（可下載分享）</label>
+      <label class="toggle"><input type="checkbox" id="sfx" checked> 倒數音效（3、2、1 節奏聲）</label>
       <label class="toggle"><input type="checkbox" id="pacer" checked> 顯示「原版進度」（卡拉 OK 字幕跟著跑）</label>
       <button class="btn" id="start">開始挑戰</button>
       <ul class="howto">
@@ -211,15 +212,46 @@
     window.scrollTo(0,0);
   }
 
+  // 倒數音效（程式合成，沒有用任何現成音樂；在開唸前就結束，避免被麥克風收進去）
+  var sx = null;
+  function sfxInit(){
+    if(!$("sfx") || !$("sfx").checked) return;
+    try{ var AC = window.AudioContext || window.webkitAudioContext; if(!sx) sx = new AC(); if(sx.state !== "running" && sx.resume) sx.resume(); }catch(e){ sx = null; }
+  }
+  function tone(f, t0, dur, type, vol){
+    var o = sx.createOscillator(), g = sx.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t0);
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(sx.destination); o.start(t0); o.stop(t0 + dur + 0.03);
+  }
+  function kick(t0, vol){
+    var o = sx.createOscillator(), g = sx.createGain();
+    o.type = "sine"; o.frequency.setValueAtTime(160, t0); o.frequency.exponentialRampToValueAtTime(42, t0 + 0.2);
+    g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.24);
+    o.connect(g); g.connect(sx.destination); o.start(t0); o.stop(t0 + 0.27);
+  }
+  function cdSound(n){
+    if(!sx || !$("sfx").checked) return;
+    try{
+      var t = sx.currentTime + 0.02, f = n === 3 ? 392 : n === 2 ? 494 : 659;
+      kick(t, n === 1 ? 1.0 : 0.8);
+      tone(f, t, n === 1 ? 0.34 : 0.2, "square", n === 1 ? 0.13 : 0.09);
+      if(n === 1){ tone(f*2, t, 0.3, "triangle", 0.07); }
+    }catch(e){}
+  }
+  function goSound(){
+    if(!sx || !$("sfx").checked || mode === "mic") return;   // 麥克風模式不放，避免被收進去
+    try{ var t = sx.currentTime + 0.02; [523, 659, 784].forEach(function(f){ tone(f, t, 0.55, "sawtooth", 0.07); }); kick(t, 1.0); }catch(e){}
+  }
   function startCountdown(){
     if(state !== "idle" && state !== "result") return;
     pacerOn = $("pacer").checked;
     state = "count"; show("vCount");
-    var n = 3; $("countNum").textContent = n;
+    var n = 3; $("countNum").textContent = n; cdSound(3);
     (function tick(){
       cdTimer = setTimeout(function(){
         n--;
-        if(n > 0){ var el = $("countNum"); el.textContent = n; el.style.animation="none"; void el.offsetWidth; el.style.animation=""; tick(); }
+        if(n > 0){ var el = $("countNum"); el.textContent = n; el.style.animation="none"; void el.offsetWidth; el.style.animation=""; cdSound(n); tick(); }
         else { run(); }
       }, 800);
     })();
@@ -251,7 +283,7 @@
   // 開始：必須在點擊當下就要求麥克風
   function begin(){
     if(state !== "idle" && state !== "result") return;
-    pacerOn = $("pacer").checked;
+    pacerOn = $("pacer").checked; sfxInit();
     if(mode !== "mic"){ startCountdown(); return; }
     if(!micOK){ toast("這個瀏覽器不支援錄音，改用手動計時"); setMode("hand"); return; }
     var wantCam = $("cam").checked;
@@ -295,7 +327,7 @@
   }
 
   function run(){
-    state = "run"; show("vRun"); voiced = false; onset = 0; lastVoice = 0; speechSince = 0; clearTimeout(endTimer);
+    state = "run"; show("vRun"); goSound(); try{ if(navigator.vibrate) navigator.vibrate(60); }catch(e){} voiced = false; onset = 0; lastVoice = 0; speechSince = 0; clearTimeout(endTimer);
     var L = LEVELS[lv], micMode = (mode === "mic" && analyser);
     $("meterBox").classList.toggle("hidden", !micMode);
     $("hint").innerHTML = micMode ? "<b>請開始唸！</b>你一開口就計時" : "";
